@@ -1,0 +1,53 @@
+{
+  "tool": "agentic-review-team",
+  "version": "1.0",
+  "mode": "separate-agents",
+  "stage": "done",
+  "sources": {
+    "S1": {
+      "file": "sources/S1-restore-test.md",
+      "original": "01-restore-test.md"
+    },
+    "S2": {
+      "file": "sources/S2-operations-weekly.md",
+      "original": "02-operations-weekly.md"
+    },
+    "S3": {
+      "file": "sources/S3-steering-update.md",
+      "original": "03-steering-update.md"
+    },
+    "S4": {
+      "file": "sources/S4-storage-note.md",
+      "original": "04-storage-note.md"
+    },
+    "S5": {
+      "file": "sources/S5-client-inventory.md",
+      "original": "05-client-inventory.md"
+    },
+    "S6": {
+      "file": "sources/S6-warehouse-email.md",
+      "original": "06-warehouse-email.md"
+    },
+    "S7": {
+      "file": "sources/S7-order-volume.md",
+      "original": "07-order-volume.md"
+    }
+  },
+  "inputs": {
+    "goal.md": "7607d171011045189474bc4a414fbdd85715144ddd1ae630ab0a3a3f79139239",
+    "draft.md": "2d065dc26fdb2bde84c3615a0a65b0062bb6d4f4448d462c0ce2e32bf1b3a8f5",
+    "sources/S1-restore-test.md": "a62c94f5c31a2b64765a111e71bfadeda24fc9386febc81cdd46296dda592913",
+    "sources/S2-operations-weekly.md": "10cb8566047f7677fb8ce7bad8e0a51dc310803cdcbcf8dffd12d1a7d6fafe8e",
+    "sources/S3-steering-update.md": "6313c6e207cfc3fa8b3f731493668d527d9390d5b5a31e59d35eb996744c1a98",
+    "sources/S4-storage-note.md": "8ef88a231f006c032edd85f9a1bf8037b621d3b692744f3dade0223a8fed3205",
+    "sources/S5-client-inventory.md": "7f25fb324cb45f6bb0740e6894e7fe3016c69793c139e37f49a7410ca5be227f",
+    "sources/S6-warehouse-email.md": "c0bb5ef075f7d9636c97970345f74953e721a3cf05521c7c95442e21f8aee5bd",
+    "sources/S7-order-volume.md": "24aa868012734454bb1dc4d10bad269c73be923095c2f204fd38ef67d2429b3b"
+  },
+  "seal": {
+    "round-1/source-check.md": "bac12c816eb188463f6b76183da7ea2e4bf7ec7b59dfc7a2b8fda85ce8745142",
+    "round-1/assumptions.md": "67a3a4323df77053de4cab0fe46a512aa9f4db9f3634614436e26d93fd585a78",
+    "round-1/premortem.md": "41d6b7c8287a943a9530aac1d4bea45c25f3e0700eaa3cd402c905546c4da4f3",
+    "round-1/devils-advocate.md": "6f306c36be2c623b6409256517eb7f4cf9563f378423d05dd19fce9eba8bfb8f"
+  }
+}

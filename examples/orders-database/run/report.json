@@ -1,0 +1,512 @@
+{
+  "tool": "agentic-review-team",
+  "version": "1.0",
+  "mode": "separate-agents",
+  "status": "pending_human_decision",
+  "reviewers": [
+    "source-check",
+    "assumptions",
+    "premortem",
+    "devils-advocate"
+  ],
+  "documents": 7,
+  "round_1_findings": 24,
+  "round_2_replies": 15,
+  "sources": {
+    "S1": "01-restore-test.md",
+    "S2": "02-operations-weekly.md",
+    "S3": "03-steering-update.md",
+    "S4": "04-storage-note.md",
+    "S5": "05-client-inventory.md",
+    "S6": "06-warehouse-email.md",
+    "S7": "07-order-volume.md"
+  },
+  "copied_passages": [
+    {
+      "doc": "S2",
+      "quote": "Tuesday's restore test came in at six minutes.",
+      "from": "S1",
+      "from_quote": "Duration: 6 minutes from start to accepting connections."
+    },
+    {
+      "doc": "S3",
+      "quote": "Recovery time confirmed at six minutes (operations weekly).",
+      "from": "S2",
+      "from_quote": "Tuesday's restore test came in at six minutes."
+    },
+    {
+      "doc": "D",
+      "quote": "All systems that read orders run client version 4 or later",
+      "from": "S5",
+      "from_quote": "All systems are on version 4 or later."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "headline": "Going back as written, by restoring the 12:00 backup, would lose the orders taken on the new cluster after 12:30.",
+      "verdict": "stands",
+      "impact": "high",
+      "why": "Order taking resumes on the new cluster at 12:30, the backup was taken at 12:00, and no step carries later orders back, which breaks requirement 3. At the Saturday average of 1,150 an hour, a return at 16:00 would put about 4,000 orders at risk.",
+      "check": "Rehearse a return that places test orders on the new cluster, goes back, and finds every one on the old database.",
+      "question": "How will orders taken after 12:30 get back to the old database?",
+      "merges": [
+        "SC-2",
+        "AS-1",
+        "PM-3",
+        "DA-5"
+      ],
+      "raised_separately_by": [
+        "assumptions",
+        "devils-advocate",
+        "premortem",
+        "source-check"
+      ],
+      "supports": [],
+      "challenges": [],
+      "documents_cited": [
+        "S1",
+        "S2",
+        "S7"
+      ],
+      "independent_sources": [
+        "S1",
+        "S7"
+      ],
+      "evidence": [
+        {
+          "doc": "G",
+          "quote": "No order is lost, whether we stay on the new database or go back."
+        },
+        {
+          "doc": "D",
+          "quote": "If error rates pass 2%, we restore the backup from step 1 to the old database and send traffic back to it."
+        },
+        {
+          "doc": "D",
+          "quote": "The old database stops receiving orders."
+        },
+        {
+          "doc": "D",
+          "quote": "12:30. Resume order taking."
+        },
+        {
+          "doc": "S1",
+          "quote": "Next: repeat with a full copy once we have the disk space."
+        },
+        {
+          "doc": "S2",
+          "quote": "Rollback is in good shape. Tuesday's restore test came in at six minutes."
+        },
+        {
+          "doc": "S7",
+          "quote": "| Saturday | 60 | 1,150 |"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "headline": "The warehouse partner reads the database directly with a client version that needs `ship_code`, which the plan removes.",
+      "verdict": "stands",
+      "impact": "high",
+      "why": "The partner connected in September on version 3, after the 2 August inventory the plan relies on, and says nothing ships if its feed stops. Keeping the column would not be enough: the plan shows no step to repoint this connection or give the notice the partner asked for, and whether other unlisted readers exist is unknown.",
+      "check": "List every client in the connection logs, including weekday-only jobs, and test the warehouse feed against the new cluster.",
+      "question": "Will you keep `ship_code` and move the warehouse connection with its agreement, or wait until it has upgraded?",
+      "merges": [
+        "SC-3",
+        "PM-1",
+        "DA-2",
+        "AS-4"
+      ],
+      "raised_separately_by": [
+        "assumptions",
+        "devils-advocate",
+        "premortem",
+        "source-check"
+      ],
+      "supports": [
+        "SC-R1",
+        "AS-R1",
+        "PM-R1",
+        "DA-R3"
+      ],
+      "challenges": [],
+      "documents_cited": [
+        "S5",
+        "S6"
+      ],
+      "independent_sources": [
+        "S5",
+        "S6"
+      ],
+      "evidence": [
+        {
+          "doc": "G",
+          "quote": "Every system that reads orders today can still read them on Monday."
+        },
+        {
+          "doc": "D",
+          "quote": "All systems that read orders run client version 4 or later, so none of them needs `ship_code`."
+        },
+        {
+          "doc": "D",
+          "quote": "12:25. Send all reads and writes to the new cluster. The old database stops receiving orders."
+        },
+        {
+          "doc": "D",
+          "quote": "12:20. Remove the unused `ship_code` column as part of the new table layout."
+        },
+        {
+          "doc": "S5",
+          "quote": "All systems are on version 4 or later. Version 3 clients read the `ship_code` column."
+        },
+        {
+          "doc": "S5",
+          "quote": "Last updated 2 August."
+        },
+        {
+          "doc": "S6",
+          "quote": "We connected to your orders database directly in September. We're on client version 3 and plan to upgrade in the second half of January, after the holiday peak."
+        },
+        {
+          "doc": "S6",
+          "quote": "Until then, please let us know before you change anything on your side."
+        },
+        {
+          "doc": "S6",
+          "quote": "The feed drives our picking lines, so if it stops, nothing ships."
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "headline": "Nothing shows you can be back on the old database within 15 minutes.",
+      "verdict": "stands",
+      "impact": "high",
+      "why": "The \"three reports\" are one test (the weekly note repeats it and the steering update cites the weekly note), and it left out all customer and order rows. The real time is unknown: about 58 minutes assumes 1.4 TB on disk must all be read at 400 MB per second, the backup's size is not given, and returning to an untouched old database might need no restore.",
+      "check": "Time the whole return, from the decision to orders flowing on the old database, at full data size and by the method you intend to use.",
+      "question": "Will you approve the move before a full-size return has been timed at 15 minutes or less?",
+      "merges": [
+        "SC-1",
+        "PM-2",
+        "DA-1",
+        "AS-2"
+      ],
+      "raised_separately_by": [
+        "assumptions",
+        "devils-advocate",
+        "premortem",
+        "source-check"
+      ],
+      "supports": [],
+      "challenges": [
+        {
+          "by": "source-check",
+          "id": "SC-R3",
+          "reason": "\"About 58 minutes\" treats size on disk as the number of bytes a restore must read, and no source gives the backup's size or format. It is an estimate that fails if the backup is much smaller (under about 360 GB could be read in 15 minutes), so the firm point is that no full restore has been timed; this also applies to SC-1 and DA-1."
+        },
+        {
+          "by": "assumptions",
+          "id": "AS-R2",
+          "reason": "The 58 minutes is not a floor, because it treats size on disk as the bytes a restore must read, and no source gives the backup's size or format (compression could shorten the read, index rebuilding could lengthen the restore). The six-minute figure is still unproven, but the real restore time is unknown; this applies equally to PM-2 and DA-1."
+        },
+        {
+          "by": "premortem",
+          "id": "PM-R2",
+          "reason": "The untested-restore point holds, but 58 minutes is not a reliable figure (this also affects PM-2 and DA-1), because 1.4 TB is the size on disk and no source gives the size of the backup. The old database also stops receiving orders, so sending traffic back to it may need no restore at all, though orders taken on the new cluster would still have to be copied over."
+        },
+        {
+          "by": "devils-advocate",
+          "id": "DA-R1",
+          "reason": "My rollback-time conclusion assumed a restore is needed, but the old database takes no orders after the switch and no step changes or removes it, so sending traffic back without restoring may be far quicker than 58 minutes. That holds only if the old database is kept intact, and orders taken on the new cluster would still have to be copied back."
+        },
+        {
+          "by": "devils-advocate",
+          "id": "DA-R5",
+          "reason": "The 58-minute estimate takes size on disk as the amount read from backup, but no document gives the backup's size, and compression or left-out indexes could make it much smaller. The six-minute test still says nothing about full-data restore time."
+        }
+      ],
+      "documents_cited": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "independent_sources": [
+        "S1",
+        "S4"
+      ],
+      "evidence": [
+        {
+          "doc": "G",
+          "quote": "If the move goes wrong, we are back on the old database within 15 minutes."
+        },
+        {
+          "doc": "D",
+          "quote": "three separate reports confirm we can restore in six minutes, well inside the 15-minute limit."
+        },
+        {
+          "doc": "D",
+          "quote": "rollback is proven: three separate reports confirm we can restore in six minutes"
+        },
+        {
+          "doc": "S1",
+          "quote": "Contents: table structure and reference tables only. Customer and order rows were left out to save time."
+        },
+        {
+          "doc": "S2",
+          "quote": "Rollback is in good shape. Tuesday's restore test came in at six minutes."
+        },
+        {
+          "doc": "S3",
+          "quote": "Recovery time confirmed at six minutes (operations weekly)."
+        },
+        {
+          "doc": "S4",
+          "quote": "| Backup storage, sustained read speed | 400 MB per second |"
+        },
+        {
+          "doc": "S4",
+          "quote": "| Orders database, size on disk | 1.4 TB |"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "headline": "The database engineer, who decides whether to go back, is only available until 14:00.",
+      "verdict": "stands",
+      "impact": "high",
+      "why": "The plan says a database engineer is on call for the whole 12:00 to 16:00 window, but the rota note says the one available leaves at 14:00 and the next starts Sunday at 08:00. No later rota change appears in the documents.",
+      "check": "A confirmed rota naming a database engineer through 16:00 and for the hours after it.",
+      "question": "Who can decide and carry out a return after 14:00?",
+      "merges": [
+        "SC-5",
+        "PM-4",
+        "DA-3"
+      ],
+      "raised_separately_by": [
+        "devils-advocate",
+        "premortem",
+        "source-check"
+      ],
+      "supports": [],
+      "challenges": [],
+      "documents_cited": [
+        "S2"
+      ],
+      "independent_sources": [
+        "S2"
+      ],
+      "evidence": [
+        {
+          "doc": "D",
+          "quote": "A database engineer and an application engineer are on call for the whole window."
+        },
+        {
+          "doc": "D",
+          "quote": "The database engineer decides whether to go back."
+        },
+        {
+          "doc": "S2",
+          "quote": "One database engineer is available on Saturday 14 November, 08:00 to 14:00. After 14:00 the next database engineer on the rota starts on Sunday at 08:00."
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "headline": "Nothing shows the pause will stay within 30 minutes.",
+      "verdict": "stands",
+      "impact": "high",
+      "why": "The steps fill all 30 minutes, with no measured backup, load or switch time, no data check before resuming and no point at which to abort. An actual overrun is not shown: estimates of 2.3 GB per second or 58 minutes assume all the data moves during the pause, while step 2 loads only the final changes.",
+      "check": "A timed full-size rehearsal of steps 1 to 5, including the final backup and a record-count check.",
+      "question": "What happens if the load or the data check has not passed by 12:30?",
+      "merges": [
+        "SC-6",
+        "AS-3",
+        "PM-6",
+        "DA-6"
+      ],
+      "raised_separately_by": [
+        "assumptions",
+        "devils-advocate",
+        "premortem",
+        "source-check"
+      ],
+      "supports": [],
+      "challenges": [
+        {
+          "by": "source-check",
+          "id": "SC-R2",
+          "reason": "The 2.3 GB per second figure assumes all 1.4 TB is backed up and moved inside the pause, but the plan loads only \"final changes\", which suggests the bulk is loaded beforehand, and the final backup's type is not stated. The overrun is untested rather than shown, and the same limit applies to DA-6's 58-minute plain copy."
+        },
+        {
+          "by": "assumptions",
+          "id": "AS-R3",
+          "reason": "The 58-minute comparison assumes the whole database is copied during the pause, but step 2 loads only the final changes, which implies the bulk is loaded beforehand. The full final backup in step 1 and the unmeasured duration remain open."
+        },
+        {
+          "by": "premortem",
+          "id": "PM-R3",
+          "reason": "The 2.3 GB per second requirement assumes all 1.4 TB is moved during the pause, but step 2 loads only the final changes and the plan does not say the final backup is a full one (the same applies to the plain-copy estimate in DA-6). What still holds is that no backup, load or switch time has been measured."
+        },
+        {
+          "by": "devils-advocate",
+          "id": "DA-R2",
+          "reason": "The plan loads only the \"final changes\" at 12:10, which implies the bulk is copied beforehand, so the 58-minute full-copy estimate does not measure the pause. The pause is still untimed, including the final backup."
+        }
+      ],
+      "documents_cited": [
+        "S1",
+        "S4"
+      ],
+      "independent_sources": [
+        "S1",
+        "S4"
+      ],
+      "evidence": [
+        {
+          "doc": "G",
+          "quote": "Order taking stops for no more than 30 minutes."
+        },
+        {
+          "doc": "D",
+          "quote": "12:00. Pause order taking and take a final backup of the old database."
+        },
+        {
+          "doc": "D",
+          "quote": "12:10. Load the final changes into the new cluster."
+        },
+        {
+          "doc": "D",
+          "quote": "12:30. Resume order taking."
+        },
+        {
+          "doc": "S1",
+          "quote": "Next: repeat with a full copy once we have the disk space."
+        },
+        {
+          "doc": "S1",
+          "quote": "Customer and order rows were left out to save time."
+        },
+        {
+          "doc": "S4",
+          "quote": "| Backup storage, sustained read speed | 400 MB per second |"
+        },
+        {
+          "doc": "S4",
+          "quote": "| Orders database, size on disk | 1.4 TB |"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "headline": "Saturday is not a quiet day, and 12:00 to 16:00 on Saturday is the busiest period in the order table.",
+      "verdict": "stands",
+      "impact": "high",
+      "why": "Saturday averages 1,150 orders an hour in this window, more than any other figure in the table, and is also the highest day from 03:00 to 07:00. The table covers only those two windows, so it does not show the busiest time of the whole week.",
+      "check": "Compare candidate windows using hourly order counts and database engineer availability.",
+      "question": "Why not move in an early weekday window, about 35 to 44 orders an hour, if an engineer can be rostered then?",
+      "merges": [
+        "SC-4",
+        "PM-5",
+        "DA-4"
+      ],
+      "raised_separately_by": [
+        "devils-advocate",
+        "premortem",
+        "source-check"
+      ],
+      "supports": [],
+      "challenges": [
+        {
+          "by": "source-check",
+          "id": "SC-R4",
+          "reason": "The table covers only two four-hour windows per day, so it cannot show this is the busiest slot of the week. It shows only that Saturday is the highest day in both windows measured."
+        },
+        {
+          "by": "devils-advocate",
+          "id": "DA-R4",
+          "reason": "The table gives only two four-hour windows per day, so it does not show that this is the busiest slot of the week. It does show that it is the busiest of those listed and that Saturday is not quiet in either window."
+        }
+      ],
+      "documents_cited": [
+        "S7"
+      ],
+      "independent_sources": [
+        "S7"
+      ],
+      "evidence": [
+        {
+          "doc": "D",
+          "quote": "Saturday is our quiet day"
+        },
+        {
+          "doc": "S7",
+          "quote": "| Saturday | 60 | 1,150 |"
+        },
+        {
+          "doc": "S7",
+          "quote": "| Tuesday | 35 | 580 |"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "headline": "The only stated reason to go back is an error rate above 2%.",
+      "verdict": "stands",
+      "impact": "medium",
+      "why": "Lost or wrong data, or a system that cannot read on Monday, need not raise that rate. Monitoring is listed only until 16:00, and the plan does not say who acts on a problem found later.",
+      "check": "A written list of reasons to go back, including order count mismatches and reader failures, with an owner for after 16:00.",
+      "question": "Who can decide to go back if the problem first appears on Monday?",
+      "merges": [
+        "AS-5"
+      ],
+      "raised_separately_by": [
+        "assumptions"
+      ],
+      "supports": [],
+      "challenges": [],
+      "documents_cited": [],
+      "independent_sources": [],
+      "evidence": [
+        {
+          "doc": "D",
+          "quote": "12:30 to 16:00. Watch error rates. The database engineer decides whether to go back."
+        },
+        {
+          "doc": "D",
+          "quote": "If error rates pass 2%, we restore the backup"
+        }
+      ]
+    },
+    {
+      "id": "F8",
+      "headline": "The plan does not say whether anything besides order taking writes to the database during the pause.",
+      "verdict": "open",
+      "impact": "medium",
+      "why": "Step 1 pauses only order taking, but no document shows whether status updates, cancellations or batch jobs exist and would keep writing. If they do, changes could be missed by the final backup or load.",
+      "check": "List every process that writes to the database, or check its logs during a trial pause.",
+      "question": "What else writes to this database, and will all of it be stopped before the final backup?",
+      "merges": [
+        "AS-6"
+      ],
+      "raised_separately_by": [
+        "assumptions"
+      ],
+      "supports": [],
+      "challenges": [],
+      "documents_cited": [],
+      "independent_sources": [],
+      "evidence": [
+        {
+          "doc": "D",
+          "quote": "Pause order taking and take a final backup of the old database."
+        },
+        {
+          "doc": "D",
+          "quote": "The old database stops receiving orders."
+        }
+      ]
+    }
+  ]
+}
